@@ -1,0 +1,40 @@
+# DS 206 - Group Project 2 - Group 5
+# Reproducible SQL Server instance that creates ORDER_DDS on startup by running
+# the DDL scripts in ../infrastructure_initiation (see init_db.sh).
+#
+# Usage (from the docker/ folder):
+#   docker compose up -d          # start + initialise
+#   docker compose logs -f sqlserver
+#   docker compose down           # stop (data is kept in the named volume)
+#   docker compose down -v        # stop and wipe the database
+#
+# Settings can be overridden with environment variables or a docker/.env file:
+#   MSSQL_SA_PASSWORD, MSSQL_PORT
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64            # also runs on Apple Silicon via Docker Desktop emulation
+    container_name: ds206_group5_sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-DS206_Group5!Pass}"
+    ports:
+      - "${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+      - ../infrastructure_initiation:/infrastructure_initiation:ro
+      - ./init_db.sh:/docker/init_db.sh:ro
+    entrypoint: ["/bin/bash", "/docker/init_db.sh"]
+    healthcheck:
+      # healthy only after init_db.sh has finished running every DDL script
+      test: ["CMD-SHELL", "test -f /tmp/ds206_init_done"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  mssql_data:
