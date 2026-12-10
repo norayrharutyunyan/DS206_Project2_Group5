@@ -5,13 +5,6 @@ Pydantic data-quality validation, audit logging and a pytest suite.
 
 > Work in progress – sections below will be completed as the project is built.
 
-## Team
-| Member | GitHub |
-|---|---|
-| _Name_ | @_username_ |
-| _Name_ | @_username_ |
-| _Name_ | @_username_ |
-
 ## Repository structure
 ```
 DS206_Project2_Group5/
