@@ -63,14 +63,14 @@ If you run them with `sqlcmd`, pass `-I` (QUOTED_IDENTIFIER ON).
 | Table | Type | Notes |
 |---|---|---|
 | DimCategories | SCD1 | overwrite in place |
-| DimCustomers | SCD2 | `ValidFrom`, `ValidTo`, `IsCurrent` |
+| DimCustomers | SCD2 | `ValidFrom`, `ValidTo`, `IsCurrent`; durable key `CustomerID_DK` |
 | DimEmployees | SCD1 with delete | soft delete: `IsDeleted`, `DeletedDate` |
-| DimProducts | SCD2 | `ValidFrom`, `ValidTo`, `IsCurrent` |
+| DimProducts | SCD2 | `ValidFrom`, `ValidTo`, `IsCurrent`; durable key `ProductID_DK` |
 | DimRegion | SCD4 | current table + `DimRegion_History` |
 | DimShippers | SCD1 with delete | soft delete: `IsDeleted`, `DeletedDate` |
-| DimSuppliers | SCD3 with delete | `ContactName_Current` / `ContactName_Prior` + soft delete |
+| DimSuppliers | SCD3 with delete | `ContactName_Current` / `ContactName_Prior` + soft delete. ContactName was chosen because supplier contacts change most often and "who was our previous contact?" is a real business question |
 | DimTerritories | SCD4 | current table + `DimTerritories_History` |
-| FactOrders | Snapshot | grain = one order line (`OrderID_NK`, `ProductID_NK`) |
+| FactOrders | Accumulating snapshot | grain = one order line (`OrderID_NK`, `ProductID_NK`); `_SK` = dimension version valid on the order date, `_DK` = entity (for "as of today" reporting) |
 | fact_error | – | order lines rejected for missing / invalid keys |
 
 ## Setup, CLI usage, data-quality rules, audit schema, tests
