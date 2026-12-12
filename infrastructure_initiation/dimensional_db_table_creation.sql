@@ -18,6 +18,9 @@
     Conventions
     - <Entity>ID_SK : surrogate key, filled from a SEQUENCE (one per dimension).
     - <Entity>ID_NK : natural (business) key from the source system.
+    - <Entity>ID_DK : durable key (SCD2 dimensions only). Same value for every
+                      version of one entity; assigned by the update script from
+                      its own SEQUENCE (new entity -> next value, new version -> reuse).
     - SOR_SK        : FK to Dim_SOR, i.e. which staging raw table the row came from.
     - staging_raw_id_nk : the staging_raw_id_sk of the source row in that staging table.
     - "with delete" : rows missing from the source are soft-deleted (IsDeleted = 1,
@@ -62,6 +65,10 @@ IF OBJECT_ID(N'dbo.seq_DimSuppliers', N'SO') IS NULL
     CREATE SEQUENCE dbo.seq_DimSuppliers   AS INT START WITH 1 INCREMENT BY 1;
 IF OBJECT_ID(N'dbo.seq_DimTerritories', N'SO') IS NULL
     CREATE SEQUENCE dbo.seq_DimTerritories AS INT START WITH 1 INCREMENT BY 1;
+IF OBJECT_ID(N'dbo.seq_DimCustomers_DK', N'SO') IS NULL
+    CREATE SEQUENCE dbo.seq_DimCustomers_DK AS INT START WITH 1 INCREMENT BY 1;
+IF OBJECT_ID(N'dbo.seq_DimProducts_DK', N'SO') IS NULL
+    CREATE SEQUENCE dbo.seq_DimProducts_DK  AS INT START WITH 1 INCREMENT BY 1;
 GO
 
 /* =========================================================================
@@ -259,6 +266,7 @@ CREATE TABLE dbo.DimEmployees (
     Extension           NVARCHAR(4)    NULL,
     Notes               NVARCHAR(MAX)  NULL,
     ReportsTo_NK        INT            NULL,
+    ReportsTo_SK        INT            NULL,
     PhotoPath           NVARCHAR(255)  NULL,
     IsDeleted           BIT            NOT NULL CONSTRAINT DF_DimEmployees_IsDeleted DEFAULT (0),
     DeletedDate         DATETIME2(0)   NULL,
@@ -266,6 +274,7 @@ CREATE TABLE dbo.DimEmployees (
     staging_raw_id_nk   INT            NOT NULL,
     CONSTRAINT PK_DimEmployees PRIMARY KEY (EmployeeID_SK),
     CONSTRAINT UQ_DimEmployees_NK UNIQUE (EmployeeID_NK),
+    CONSTRAINT FK_DimEmployees_ReportsTo FOREIGN KEY (ReportsTo_SK) REFERENCES dbo.DimEmployees (EmployeeID_SK),
     CONSTRAINT FK_DimEmployees_SOR FOREIGN KEY (SOR_SK) REFERENCES dbo.Dim_SOR (SOR_SK)
 );
 GO
@@ -275,6 +284,7 @@ IF OBJECT_ID(N'dbo.DimCustomers', N'U') IS NULL
 CREATE TABLE dbo.DimCustomers (
     CustomerID_SK       INT NOT NULL
         CONSTRAINT DF_DimCustomers_SK DEFAULT (NEXT VALUE FOR dbo.seq_DimCustomers),
+    CustomerID_DK       INT            NOT NULL,
     CustomerID_NK       NCHAR(5)       NOT NULL,
     CompanyName         NVARCHAR(40)   NOT NULL,
     ContactName         NVARCHAR(30)   NULL,
@@ -298,6 +308,9 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_DimCustomers_NK_Current')
     CREATE UNIQUE INDEX UX_DimCustomers_NK_Current
         ON dbo.DimCustomers (CustomerID_NK) WHERE IsCurrent = 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_DimCustomers_DK_Current')
+    CREATE UNIQUE INDEX UX_DimCustomers_DK_Current
+        ON dbo.DimCustomers (CustomerID_DK) WHERE IsCurrent = 1;
 GO
 
 -- DimProducts : SCD2 (one row per version)
@@ -305,6 +318,7 @@ IF OBJECT_ID(N'dbo.DimProducts', N'U') IS NULL
 CREATE TABLE dbo.DimProducts (
     ProductID_SK        INT NOT NULL
         CONSTRAINT DF_DimProducts_SK DEFAULT (NEXT VALUE FOR dbo.seq_DimProducts),
+    ProductID_DK        INT            NOT NULL,
     ProductID_NK        INT            NOT NULL,
     ProductName         NVARCHAR(40)   NOT NULL,
     SupplierID_SK       INT            NULL,
@@ -331,6 +345,9 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_DimProducts_NK_Current')
     CREATE UNIQUE INDEX UX_DimProducts_NK_Current
         ON dbo.DimProducts (ProductID_NK) WHERE IsCurrent = 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_DimProducts_DK_Current')
+    CREATE UNIQUE INDEX UX_DimProducts_DK_Current
+        ON dbo.DimProducts (ProductID_DK) WHERE IsCurrent = 1;
 GO
 
 /* =========================================================================
@@ -341,6 +358,8 @@ CREATE TABLE dbo.FactOrders (
     FactOrders_SK       BIGINT IDENTITY(1,1) NOT NULL,
     OrderID_NK          INT            NOT NULL,
     ProductID_NK        INT            NOT NULL,
+    CustomerID_DK       INT            NOT NULL,
+    ProductID_DK        INT            NOT NULL,
     CustomerID_SK       INT            NOT NULL,
     EmployeeID_SK       INT            NOT NULL,
     ProductID_SK        INT            NOT NULL,
