@@ -74,3 +74,23 @@ def get_connection(config_path=DEFAULT_CONFIG_PATH, section: str = "ORDER_DDS",
     config = load_db_config(config_path, section)
     password = get_db_password(env_path)
     return pyodbc.connect(build_connection_string(config, password), autocommit=False, timeout=10)
+
+
+def execute_sql_script(cursor, path, identifiers: dict, params: tuple = ()) -> dict | None:
+    """Run a parametrized .sql file and return its last result row as a dict.
+
+    identifiers fill the {placeholders} (names); params fill the ? marks (values).
+    Does NOT commit: the caller owns the transaction.
+    """
+    sql = read_sql_file(path).format(**identifiers)
+    cursor.execute(sql, *params)
+    result = None
+    while True:
+        if cursor.description is not None:
+            columns = [col[0] for col in cursor.description]
+            row = cursor.fetchone()
+            if row is not None:
+                result = dict(zip(columns, row))
+        if not cursor.nextset():
+            break
+    return result
