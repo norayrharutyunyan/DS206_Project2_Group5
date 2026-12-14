@@ -19,3 +19,5 @@ STAGING_TABLES = {
     "Suppliers": "staging_raw_Suppliers",
     "Territories": "staging_raw_Territories",
 }
+STAGING_SCHEMA = "dbo"
+MAX_INVALID_SHARE = 0.1

@@ -463,3 +463,17 @@ CREATE TABLE audit.task_logs (
     CONSTRAINT CK_task_logs_status CHECK (status IN ('RUNNING', 'SUCCESS', 'FAILED', 'SKIPPED'))
 );
 GO
+
+IF OBJECT_ID(N'audit.validation_errors', N'U') IS NULL
+CREATE TABLE audit.validation_errors (
+    validation_error_id INT IDENTITY(1,1) NOT NULL,
+    execution_id        UNIQUEIDENTIFIER NOT NULL,
+    staging_table       NVARCHAR(128)    NOT NULL,
+    staging_raw_id      INT              NOT NULL,
+    field_name          NVARCHAR(128)    NULL,     -- NULL for row-level checks such as duplicates
+    error_message       NVARCHAR(1000)   NOT NULL,
+    logged_at           DATETIME2(3)     NOT NULL CONSTRAINT DF_validation_errors_logged_at DEFAULT (SYSDATETIME()),
+    CONSTRAINT PK_validation_errors PRIMARY KEY (validation_error_id),
+    CONSTRAINT FK_validation_errors_pipeline_runs FOREIGN KEY (execution_id) REFERENCES audit.pipeline_runs (execution_id)
+);
+GO
