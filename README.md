@@ -72,6 +72,7 @@ If you run them with `sqlcmd`, pass `-I` (QUOTED_IDENTIFIER ON).
 | DimTerritories | SCD4 | current table + `DimTerritories_History` |
 | FactOrders | Accumulating snapshot | grain = one order line (`OrderID_NK`, `ProductID_NK`); `_SK` = dimension version valid on the order date, `_DK` = entity (for "as of today" reporting) |
 | fact_error | – | order lines rejected for missing / invalid keys |
+| audit.validation_errors | – | one row per failed field from Pydantic validation (staging table + staging_raw_id + field + reason) |
 
 ## Setup, CLI usage, data-quality rules, audit schema, tests
 _TODO_
