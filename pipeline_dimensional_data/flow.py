@@ -1,12 +1,10 @@
-"""DimensionalDataFlow: runs staging, validation and all ETL tasks in order, with audit logging."""
+"""DimensionalDataFlow."""
 from logger import get_logger
 from utils import generate_uuid, get_connection, load_db_config
 from pipeline_dimensional_data import config, tasks
 
 
 class DimensionalDataFlow:
-    """One pipeline run. Every task runs only if all tasks before it succeeded."""
-
     def __init__(self):
         self.execution_id = generate_uuid()
         self.logger = get_logger(self.execution_id)
@@ -28,13 +26,12 @@ class DimensionalDataFlow:
         conn.commit()
 
     def _build_steps(self, conn, start_date, end_date) -> list:
-        """Every step as (task_name, source_table, target_table, task_function, arguments), in run order."""
         base = {"database_name": load_db_config()["database"], "schema_name": config.DIMENSIONAL_SCHEMA}
         steps = [
             ("load_staging", config.SOURCE_FILE.name, "staging_raw_*",
-             tasks.task_load_staging, (conn, self.logger)),
+             tasks.task_load_staging, (conn, self.logger, start_date, end_date)),
             ("validate_staging", "staging_raw_*", "audit.validation_errors",
-             tasks.task_validate_staging, (conn, self.logger, self.execution_id)),
+             tasks.task_validate_staging, (conn, self.logger, self.execution_id, start_date, end_date)),
         ]
         for task in config.DIMENSION_TASKS:
             steps.append((task["task_name"], task["staging_table"], task["table_name"], tasks.task_run_sql_script,
@@ -46,7 +43,6 @@ class DimensionalDataFlow:
         return steps
 
     def exec(self, start_date, end_date) -> dict:
-        """Run the whole pipeline for the given fact window; return {'success': True/False}."""
         self.logger.info(f"Run started: start_date={start_date}, end_date={end_date}")
         try:
             conn = get_connection()
@@ -76,7 +72,7 @@ class DimensionalDataFlow:
             try:
                 self._finish_run(conn, "FAILED", str(exc))
             except Exception:
-                pass  # e.g. the run could not even be registered
+                pass
             return {"success": False}
         finally:
             conn.close()

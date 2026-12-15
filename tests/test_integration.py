@@ -1,6 +1,6 @@
 """End-to-end tests against the Dockerized SQL Server.
 
-WARNING: every test starts by deleting ALL data in ORDER_DDS (dimensions, facts, audit tables).
+WARNING: every test starts by deleting ALL data in ORDER_DDS (staging, dimensions, facts, audit tables).
 Run `python main.py ...` again afterwards to rebuild the real data.
 Skipped automatically when the database is not reachable.
 Run only these:   pytest -m integration        Run everything else:   pytest -m "not integration"
@@ -19,7 +19,7 @@ pytestmark = pytest.mark.integration
 START, END = date(1996, 7, 1), date(1998, 5, 31)
 
 # Delete order respects the foreign keys (children before parents)
-RESET_STATEMENTS = [
+RESET_STATEMENTS = [f"TRUNCATE TABLE dbo.[{table}];" for table in config.STAGING_TABLES.values()] + [
     "UPDATE dbo.DimEmployees SET ReportsTo_SK = NULL;",
     "DELETE FROM dbo.FactOrders;", "DELETE FROM dbo.fact_error;",
     "DELETE FROM dbo.DimProducts;",
@@ -82,12 +82,12 @@ def add_row(df: pd.DataFrame, row: dict) -> pd.DataFrame:
     return pd.concat([df, pd.DataFrame([row], dtype=object)], ignore_index=True)
 
 
-def run_pipeline(monkeypatch=None, sheets=None):
+def run_pipeline(monkeypatch=None, sheets=None, start=START, end=END):
     """Run the whole flow; with `sheets`, the staging load reads these DataFrames instead of the Excel file."""
     if sheets is not None:
         monkeypatch.setattr(tasks, "read_source_workbook", lambda source_path=None: sheets)
     flow = DimensionalDataFlow()
-    return flow, flow.exec(START, END)
+    return flow, flow.exec(start, end)
 
 
 def task_counts(conn, execution_id, task_name):
@@ -213,7 +213,7 @@ def test_unknown_product_goes_to_fact_error(conn, monkeypatch, source_sheets):
     assert scalar(conn, "SELECT COUNT(*) FROM dbo.FactOrders") == 2155
 
 
-def test_invalid_row_is_quarantined_and_routed_to_fact_error(conn, monkeypatch, source_sheets):
+def test_invalid_row_stays_in_staging_and_is_not_routed_to_fact_error(conn, monkeypatch, source_sheets):
     sheets = copy_of(source_sheets)
     sheets["OrderDetails"] = add_row(sheets["OrderDetails"],
                                      {"OrderID": 10248, "ProductID": 1, "UnitPrice": 10, "Quantity": 0,
@@ -223,8 +223,10 @@ def test_invalid_row_is_quarantined_and_routed_to_fact_error(conn, monkeypatch, 
     assert result["success"]                                             # 1 bad row of 2156: quarantine, continue
     assert fetch(conn, "SELECT staging_table, field_name FROM audit.validation_errors WHERE execution_id = ?",
                  flow.execution_id) == [("staging_raw_OrderDetails", "Quantity")]
-    reason = scalar(conn, "SELECT error_reason FROM dbo.fact_error WHERE ProductID_NK = 1 AND OrderID_NK = 10248")
-    assert reason.startswith("validation failed") and "Quantity" in reason
+    # quarantined = left in staging, recorded in validation_errors, loaded nowhere
+    assert scalar(conn, "SELECT COUNT(*) FROM dbo.staging_raw_OrderDetails "
+                        "WHERE OrderID = 10248 AND ProductID = 1 AND Quantity = 0") == 1
+    assert scalar(conn, "SELECT COUNT(*) FROM dbo.fact_error") == 0
     assert scalar(conn, "SELECT COUNT(*) FROM dbo.FactOrders") == 2155
     quarantined = fetch(conn, "SELECT rows_quarantined FROM audit.task_logs WHERE execution_id = ? "
                               "AND task_name = 'validate_staging'", flow.execution_id)
@@ -244,3 +246,56 @@ def test_empty_staging_table_halts_before_any_dimension(conn, monkeypatch, sourc
     assert statuses["validate_staging"] == "FAILED"
     assert all(statuses[t["task_name"]] == "SKIPPED" for t in config.DIMENSION_TASKS + config.FACT_TASKS)
     assert scalar(conn, "SELECT COUNT(*) FROM dbo.DimCategories") == 0
+
+
+# ---------- windowed staging (loaded_date) ----------
+def first_order_in(sheets, year, month) -> int:
+    orders = sheets["Orders"]
+    dates = pd.to_datetime(orders["OrderDate"])
+    return int(orders[(dates.dt.year == year) & (dates.dt.month == month)]["OrderID"].iloc[0])
+
+
+def staging_orders_per_month(conn) -> dict:
+    return dict(fetch(conn, "SELECT FORMAT(loaded_date, 'yyyy-MM'), COUNT(*) FROM dbo.staging_raw_Orders "
+                            "GROUP BY FORMAT(loaded_date, 'yyyy-MM')"))
+
+
+def test_staging_rows_carry_loaded_date(conn):
+    run_pipeline()
+    # transactional rows: loaded_date = order date; reference rows: loaded_date = today
+    assert scalar(conn, "SELECT COUNT(*) FROM dbo.staging_raw_Orders "
+                        "WHERE loaded_date <> CAST(OrderDate AS DATE)") == 0
+    # compared with Python's date (the pipeline's clock), not the container's UTC clock
+    assert scalar(conn, "SELECT COUNT(*) FROM dbo.staging_raw_Customers WHERE loaded_date <> ?",
+                  date.today()) == 0
+
+
+def test_windowed_reload_only_touches_the_selected_window(conn, monkeypatch, source_sheets):
+    run_pipeline()                                                       # full load
+    months_before = staging_orders_per_month(conn)
+    march, april = first_order_in(source_sheets, 1997, 3), first_order_in(source_sheets, 1997, 4)
+    sheets = copy_of(source_sheets)
+    sheets["Orders"].loc[sheets["Orders"]["OrderID"] == march, "ShipName"] = "Changed in March"
+    sheets["Orders"].loc[sheets["Orders"]["OrderID"] == april, "ShipName"] = "Changed in April"
+
+    flow, result = run_pipeline(monkeypatch, sheets, date(1997, 3, 1), date(1997, 3, 31))
+
+    assert result["success"]
+    ship_name = "SELECT DISTINCT ShipName FROM dbo.FactOrders WHERE OrderID_NK = ?"
+    assert fetch(conn, ship_name, march) == [("Changed in March",)]     # inside the window: reloaded
+    assert fetch(conn, ship_name, april) != [("Changed in April",)]     # outside the window: untouched
+    assert staging_orders_per_month(conn) == months_before               # other months still in staging
+    assert scalar(conn, "SELECT COUNT(*) FROM dbo.FactOrders") == 2155
+    status, inserted, updated, _ = task_counts(conn, flow.execution_id, "update_fact")
+    assert (status, inserted) == ("SUCCESS", 0) and updated > 0          # only the March order's lines
+
+    flow, _ = run_pipeline(monkeypatch, sheets, date(1997, 3, 1), date(1997, 3, 31))   # same window again
+    assert task_counts(conn, flow.execution_id, "update_fact")[1:3] == (0, 0)          # idempotent
+
+
+def test_window_without_orders_succeeds_and_changes_no_facts(conn):
+    run_pipeline()
+    flow, result = run_pipeline(start=date(2001, 1, 1), end=date(2001, 12, 31))
+    assert result["success"]
+    assert task_counts(conn, flow.execution_id, "update_fact")[1:3] == (0, 0)
+    assert scalar(conn, "SELECT COUNT(*) FROM dbo.FactOrders") == 2155

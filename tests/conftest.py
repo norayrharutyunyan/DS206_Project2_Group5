@@ -24,7 +24,7 @@ class FakeCursor:
         self.executed.append((sql, params))
         self.description, self._rows = None, []
         for marker, rows in self.results.items():
-            if marker in sql:
+            if f"[{marker}]" in sql or marker in sql.split():
                 columns = list(rows[0].keys()) if rows else ["staging_raw_id_sk"]
                 self.description = [(col,) for col in columns]
                 self._rows = [tuple(row[col] for col in columns) for row in rows]

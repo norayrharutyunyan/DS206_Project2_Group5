@@ -21,6 +21,10 @@ STAGING_TABLES = {
 }
 STAGING_SCHEMA = "dbo"
 MAX_INVALID_SHARE = 0.1
+# Staging tables refreshed by date window (DELETE ... WHERE loaded_date BETWEEN start_date AND end_date).
+# Their loaded_date is the order date. All other staging tables are reference data: always fully reloaded
+# (TRUNCATE), because the dimensions need the complete source to detect changes and deletes.
+WINDOWED_STAGING_TABLES = {"staging_raw_Orders", "staging_raw_OrderDetails"}
 
 # Folder with the parametrized SQL scripts, and the schema of the dimensional tables
 QUERIES_DIR = PROJECT_ROOT / "pipeline_dimensional_data" / "queries"

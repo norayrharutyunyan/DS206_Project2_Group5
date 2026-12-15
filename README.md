@@ -3,7 +3,8 @@
 A reproducible data pipeline that loads the Northwind-style order data from `data/raw_data_source.xlsx`
 into a dimensional data store (`ORDER_DDS`) on a Dockerized SQL Server. Each run:
 
-1. reloads raw **staging** tables from the Excel file,
+1. refreshes the raw **staging** tables from the Excel file: order data **by date window** (`loaded_date`),
+   reference data completely,
 2. **validates** every staging row with strict Pydantic models (bad rows are quarantined, broken batches halt the run),
 3. updates **8 dimensions** with the SCD type assigned to Group 5 (SCD1, SCD1 with delete, SCD2, SCD3, SCD4),
 4. loads the **FactOrders** accumulating snapshot and routes rejected order lines to **fact_error**,
@@ -35,6 +36,7 @@ into a dimensional data store (`ORDER_DDS`) on a Dockerized SQL Server. Each run
 | Tatev Beglaryan | @tatevbeglaryan | SCD4 / SCD2 dimension scripts |
 | Samvel Stepanyan | @sstepanyan09 | fact and fact_error scripts |
 | Emilya Sepoyan | @aylime-s | pytest suite |
+
 
 ---
 
@@ -84,11 +86,14 @@ DS206_Project2_Group5/
 ## Architecture overview
 ```
 data/raw_data_source.xlsx
-        │  1. load_staging        (truncate + reload all 10 tables in ONE transaction)
+        │  1. load_staging  (ONE transaction)
+        │       Orders, OrderDetails: DELETE WHERE loaded_date BETWEEN start_date AND end_date, re-insert that window
+        │       8 reference tables:   TRUNCATE + full reload
         ▼
-dbo.staging_raw_*  ── every row gets a staging_raw_id_sk (IDENTITY)
-        │  2. validate_staging    (Pydantic, strict) ──► audit.validation_errors
-        ▼                           halt if a table is empty or > 10% of its rows are invalid
+dbo.staging_raw_*  ── every row gets a staging_raw_id_sk (IDENTITY) and a loaded_date
+        │  2. validate_staging    (Pydantic, strict; this run's rows) ──► audit.validation_errors
+        ▼                           invalid rows stay in staging (quarantined);
+                                    halt if a reference table is empty or > 10% of a table's rows are invalid
 dimensions (quarantined rows skipped), in dependency order:
   3. DimCategories   SCD1
   4. DimSuppliers    SCD3 with delete
@@ -99,8 +104,8 @@ dimensions (quarantined rows skipped), in dependency order:
   9. DimEmployees    SCD1 with delete  (+ ReportsTo_SK resolved inside the dimension)
  10. DimCustomers    SCD2
         ▼
- 11. FactOrders  (MERGE; accumulating snapshot; window = start_date..end_date)
- 12. fact_error  (lines with missing keys or failed validation, with a reason)
+ 11. FactOrders  (MERGE; accumulating snapshot; staging slices with loaded_date in start_date..end_date)
+ 12. fact_error  (valid lines whose order or dimension keys were not found, with a reason)
 
 Every step: a row in audit.task_logs (RUNNING → SUCCESS / FAILED / SKIPPED), log lines with the run's execution_id.
 Whole run:  a row in audit.pipeline_runs (RUNNING → SUCCESS / FAILED).
@@ -124,6 +129,7 @@ Whole run:  a row in audit.pipeline_runs (RUNNING → SUCCESS / FAILED).
   `{database_name}`, `{schema_name}`, `{table_name}`, `{staging_table}`, and where needed `{history_table}`, `{dk_sequence}`.
 - **Values** are `?` parameters sent separately by pyodbc, declared once at the top of each script:
   `DECLARE @execution_id UNIQUEIDENTIFIER = ?;` (all scripts) and `@start_date`, `@end_date` (fact scripts).
+- The fact scripts read only the staging slices of the run: `WHERE loaded_date BETWEEN @start_date AND @end_date`.
 - Every script starts with `SET NOCOUNT ON; SET XACT_ABORT ON;`, never commits itself (Python owns the
   transaction) and ends with one `SELECT` of `rows_read, rows_inserted, rows_updated, rows_deleted`.
 
@@ -213,16 +219,30 @@ python main.py --start_date=YYYY-MM-DD --end_date=YYYY-MM-DD
 # full load (the source contains orders from 1996-07-04 to 1998-05-06)
 python main.py --start_date=1996-07-01 --end_date=1998-05-31
 
-# one month: orders placed OR shipped in March 1997
+# one month: reload and process only the orders of March 1997
 python main.py --start_date=1997-03-01 --end_date=1997-03-31
 ```
 The run prints `execution_id=<uuid> success=True|False` and exits with code **0** on success, **1** on failure.
 Invalid arguments (not `YYYY-MM-DD`, start after end, missing argument) are rejected before anything runs.
 
-**What the window controls.** Staging, validation and the dimensions always process the full source.
-The window only applies to `update_fact` / `update_fact_error`: an order line is in the window if its
-**`OrderDate` or its `ShippedDate`** falls between the two dates. The `ShippedDate` part lets later runs update
-orders that were placed earlier but shipped inside the window (accumulating snapshot).
+**What the window controls: `loaded_date`.** Every staging row has a `loaded_date`, the load slice it belongs to.
+
+| Staging tables | `loaded_date` | Refresh on each run |
+|---|---|---|
+| `staging_raw_Orders`, `staging_raw_OrderDetails` (transactional) | the order date (an order line takes its order's date) | **by window:** `DELETE … WHERE loaded_date BETWEEN start_date AND end_date`, then insert the source orders of that window. Rows of other periods stay in staging |
+| the 8 reference tables | the date of the run | **complete:** `TRUNCATE` + full reload |
+
+The reference tables are always loaded completely because the dimensions need the **whole** source to detect
+changes and deletes (a partial customer list would soft-delete everyone outside the window). `TRUNCATE` cannot
+filter rows, so the windowed tables use `DELETE … WHERE`. Validation checks this run's rows (the window for the
+transactional tables), and the fact scripts read only the staging slices with `loaded_date` in the window.
+
+- **Targeted re-runs / backfills:** re-running a window replaces exactly that period; other periods are untouched.
+- **Accumulating snapshot:** when an order changes later (e.g. its `ShippedDate` is filled in), re-running the
+  window of its order date reloads it, and the `MERGE` updates the existing fact rows in place.
+- A window without orders (e.g. 2001) is valid: it simply loads no order data.
+- `DELETE` does not reset IDENTITY, so `staging_raw_id_sk` of the two transactional tables keeps growing
+  across loads (still unique).
 
 **Re-runs are idempotent**: running the same command twice changes nothing the second time
 (every dimension and fact task reports 0 inserted / 0 updated).
@@ -231,7 +251,7 @@ orders that were placed earlier but shipped inside the window (accumulating snap
 
 | # | task_name | source | target |
 |---|---|---|---|
-| 1 | `load_staging` | `raw_data_source.xlsx` | `staging_raw_*` |
+| 1 | `load_staging` | `raw_data_source.xlsx` | `staging_raw_*` (orders by window, reference data fully) |
 | 2 | `validate_staging` | `staging_raw_*` | `audit.validation_errors` |
 | 3–10 | `update_dim_categories`, `_suppliers`, `_region`, `_territories`, `_products`, `_shippers`, `_employees`, `_customers` | `staging_raw_<X>` | `Dim<X>` |
 | 11 | `update_fact` | `staging_raw_OrderDetails` + `staging_raw_Orders` + dimensions | `FactOrders` |
@@ -287,8 +307,9 @@ lines without de-duplicating by `OrderID_NK`.
 ---
 
 ## Data quality rules
-Validation runs right after the staging load, on the rows **in the staging tables**, in Pydantic **strict mode**
-(no type coercion: e.g. the string `"5"` is not accepted as an integer). Text is stripped of padding before checks.
+Validation runs right after the staging load, on **this run's rows in the staging tables** (the window for
+Orders/OrderDetails, everything for the reference tables), in Pydantic **strict mode** (no type coercion: e.g.
+the string `"5"` is not accepted as an integer). Text is stripped of padding before checks.
 
 | Table | Rules |
 |---|---|
@@ -303,16 +324,24 @@ Validation runs right after the staging load, on the rows **in the staging table
 | Territories | `TerritoryID` (string, keeps leading zeros) and `TerritoryDescription` not empty; `RegionID` required |
 
 **Severity**
-- **Quarantine** (row level): failures are written to `audit.validation_errors` (one row per failed field, with the
-  staging row id and the message). Dimension and fact scripts skip quarantined rows for that run; quarantined order
-  lines end up in `fact_error` with the validation messages.
-- **Halt** (batch level): the run stops after validation if a staging table is **empty** (an empty source would
-  otherwise soft-delete a whole "with delete" dimension) or if **more than 10 %** of a table's rows are invalid
-  (`MAX_INVALID_SHARE` in `config.py`). The errors are still saved so the cause can be inspected.
+Rejected rows end up in exactly **one** place, depending on which quality gate rejects them:
 
-**fact_error reasons** (combined with `; `): `validation failed (<field>: <message>, …)`, `order not found`,
-`customer / employee / product / shipper / territory not found`. On a re-run, the window's error rows are deleted
-and re-inserted, so `fact_error` always shows the *current* problems.
+| Gate | Catches | Rejected rows |
+|---|---|---|
+| 1. Validation (Pydantic) | technical problems: types, missing values, ranges, duplicate keys | **stay in staging** (quarantined) and are recorded in `audit.validation_errors` |
+| 2. Loading (dimensions, fact) | valid order lines whose order or dimension keys are not found | `fact_error` |
+
+- **Quarantine** (row level): one row per failed field in `audit.validation_errors` (staging table, staging row id,
+  field, message). The row stays in staging; dimension and fact scripts skip it for that run. It is **not** copied
+  to `fact_error`.
+- **Halt** (batch level): the run stops after validation if a **reference** staging table is **empty** (an empty
+  source would otherwise soft-delete a whole "with delete" dimension) or if **more than 10 %** of a table's rows are
+  invalid (`MAX_INVALID_SHARE` in `config.py`). An empty window for the order tables is allowed. The errors are
+  still saved so the cause can be inspected.
+
+**fact_error reasons** (combined with `; `): `order not found`, `customer / employee / product / shipper / territory
+not found`. On a re-run, the window's error rows are deleted and re-inserted, so `fact_error` always shows the
+*current* problems.
 
 ---
 
@@ -371,17 +400,17 @@ Format: `timestamp | level | execution_id | function | message`.
 
 ## Testing
 ```bash
-pytest -m "not integration" -q     # unit tests: no database needed (97 tests)
-pytest -m integration -v           # end-to-end tests against the Docker database (10 tests)
+pytest -m "not integration" -q     # unit tests: no database needed (104 tests)
+pytest -m integration -v           # end-to-end tests against the Docker database (13 tests)
 pytest -q                          # everything
 ```
 | File | What it checks |
 |---|---|
 | `test_utils.py` | UUIDs, `.sql` reading (`FileNotFoundError`), config parsing (missing file/section, empty or incomplete config), missing password, connection string, `pyodbc.Error` propagation, script execution incl. errors in later statements; file system and `pyodbc` are mocked |
 | `test_validators.py` | valid records accepted; wrong types (strict mode), missing keys and out-of-range values rejected; date rules; duplicate detection |
-| `test_tasks.py` | staging reload and rollback, validation quarantine and halting, audit helpers, SQL task rollback on `pyodbc.Error`, every configured task has a `.sql` file |
-| `test_flow.py` | `DimensionalDataFlow.exec()` runs tasks in order; a task returning `{'success': False}` skips every downstream task (staging, validation, a dimension, the fact); date window only passed to fact tasks; CLI arguments and exit codes |
-| `test_integration.py` | full load with audit rows, idempotent re-run, SCD1 / SCD1-with-delete / SCD2 / SCD3 / SCD4 transitions, `fact_error` routing, validation quarantine, halt on an empty table |
+| `test_tasks.py` | window selection and `loaded_date`, `DELETE … WHERE loaded_date` for windowed tables vs `TRUNCATE` for reference tables, staging rollback, validation by window, quarantine and halting, audit helpers, SQL task rollback on `pyodbc.Error`, every configured task has a `.sql` file |
+| `test_flow.py` | `DimensionalDataFlow.exec()` runs tasks in order; a task returning `{'success': False}` skips every downstream task (staging, validation, a dimension, the fact); the date window reaches staging, validation and the fact tasks but not the dimension tasks; CLI arguments and exit codes |
+| `test_integration.py` | full load with audit rows, idempotent re-run, SCD1 / SCD1-with-delete / SCD2 / SCD3 / SCD4 transitions, `fact_error` routing, invalid rows staying in staging, halt on an empty reference table, `loaded_date` values, a one-month reload that leaves other months untouched, an empty window |
 
 > ⚠️ **The integration tests delete all data in `ORDER_DDS`** before each test (so they can assert exact counts).
 > Run `python main.py --start_date=1996-07-01 --end_date=1998-05-31` afterwards to rebuild the real data.
@@ -395,7 +424,7 @@ edited copy of the data (e.g. a customer moving city) and then run the real `Dim
 ## Design decisions and assumptions
 | Topic | Decision |
 |---|---|
-| Staging refresh | truncate and reload every run (all 10 tables in one transaction); history lives in the dimensions, not in staging |
+| Staging refresh | `loaded_date` on every staging row; Orders/OrderDetails deleted and reloaded **by window** (`DELETE … WHERE loaded_date BETWEEN …`), reference tables fully reloaded (`TRUNCATE`); all 10 in one transaction |
 | Staging constraints | none (all columns nullable, no FKs) so that bad rows can be caught and reported instead of failing the load |
 | Secrets | password only in the git-ignored `.env`; Compose refuses to start without it (`${VAR:?...}`) |
 | "With delete" | soft delete, so facts never lose their dimension row |
@@ -404,9 +433,9 @@ edited copy of the data (e.g. a customer moving city) and then run the real `Dim
 | SCD3 attribute | `ContactName` (current + prior + change date) |
 | SCD4 | history table contains every version including the current one |
 | Snapshot fact | interpreted as an **accumulating snapshot** (one row per order line, updated in place via MERGE) |
-| Load window | `OrderDate` **or** `ShippedDate` in `[start_date, end_date]` |
-| fact_error | missing keys **and** failed validation; delete-and-reinsert per window |
-| Halting | empty staging table or > 10 % invalid rows |
+| Load window | staging slices with `loaded_date` (= order date) in `[start_date, end_date]`; later changes to an order are picked up by re-running its window |
+| fact_error | valid lines with missing order or dimension keys only; invalid rows stay in staging (`audit.validation_errors`); delete-and-reinsert per window |
+| Halting | empty reference staging table or > 10 % invalid rows (an empty order window is allowed) |
 
 ---
 

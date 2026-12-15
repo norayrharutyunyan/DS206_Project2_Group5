@@ -10,6 +10,11 @@
       the Pydantic validators (validators.py) and routed to fact_error, instead
       of failing the load.
     - Column names and types follow the sheets in raw_data_source.xlsx.
+    - loaded_date says which load slice a row belongs to:
+        * staging_raw_Orders / staging_raw_OrderDetails: the order date. These two tables are refreshed by
+          date window: DELETE ... WHERE loaded_date BETWEEN start_date AND end_date, then re-insert that window.
+        * all other (reference) tables: the date of the run. They are always fully reloaded (TRUNCATE),
+          because the dimensions need the complete source to detect changes and deletes.
     - Safe to re-run: each table is only created if it does not exist yet.
 */
 
@@ -20,6 +25,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Categories', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Categories (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     CategoryID          INT            NULL,
     CategoryName        NVARCHAR(15)   NULL,
     Description         NVARCHAR(MAX)  NULL,
@@ -31,6 +37,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Customers', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Customers (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     CustomerID          NCHAR(5)       NULL,
     CompanyName         NVARCHAR(40)   NULL,
     ContactName         NVARCHAR(30)   NULL,
@@ -50,6 +57,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Employees', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Employees (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     EmployeeID          INT            NULL,
     LastName            NVARCHAR(20)   NULL,
     FirstName           NVARCHAR(10)   NULL,
@@ -75,6 +83,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_OrderDetails', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_OrderDetails (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     OrderID             INT            NULL,
     ProductID           INT            NULL,
     UnitPrice           DECIMAL(19,4)  NULL,
@@ -88,6 +97,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Orders', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Orders (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     OrderID             INT            NULL,
     CustomerID          NCHAR(5)       NULL,
     EmployeeID          INT            NULL,
@@ -111,6 +121,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Products', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Products (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     ProductID           INT            NULL,
     ProductName         NVARCHAR(40)   NULL,
     SupplierID          INT            NULL,
@@ -129,6 +140,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Region', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Region (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     RegionID            INT            NULL,
     RegionDescription   NCHAR(50)      NULL,
     RegionCategory      NVARCHAR(20)   NULL,
@@ -141,6 +153,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Shippers', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Shippers (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     ShipperID           INT            NULL,
     CompanyName         NVARCHAR(40)   NULL,
     Phone               NVARCHAR(24)   NULL,
@@ -152,6 +165,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Suppliers', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Suppliers (
     staging_raw_id_sk   INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     SupplierID          INT            NULL,
     CompanyName         NVARCHAR(40)   NULL,
     ContactName         NVARCHAR(30)   NULL,
@@ -172,6 +186,7 @@ GO
 IF OBJECT_ID(N'dbo.staging_raw_Territories', N'U') IS NULL
 CREATE TABLE dbo.staging_raw_Territories (
     staging_raw_id_sk     INT IDENTITY(1,1) NOT NULL,
+    loaded_date         DATE           NOT NULL,   -- load slice (see header)
     TerritoryID           NVARCHAR(20)   NULL,
     TerritoryDescription  NCHAR(50)      NULL,
     TerritoryCode         NVARCHAR(10)   NULL,

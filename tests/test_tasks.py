@@ -1,4 +1,5 @@
 """Unit tests for pipeline tasks: the database is replaced by mocks / FakeCursor, no SQL Server needed."""
+from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
@@ -10,44 +11,101 @@ from pipeline_dimensional_data import config, tasks
 from tests.conftest import FakeCursor
 
 
+START, END = date(1997, 3, 1), date(1997, 3, 31)
+
+
 def one_row_per_sheet() -> dict:
-    """A fake workbook: every sheet has one small row."""
-    return {sheet: pd.DataFrame([{"ID": 1, "Name": "x"}]) for sheet in config.STAGING_TABLES}
+    """A fake workbook: every sheet has one small row; the order (and its line) is inside START..END."""
+    sheets = {sheet: pd.DataFrame([{"ID": 1, "Name": "x"}], dtype=object) for sheet in config.STAGING_TABLES}
+    sheets["Orders"] = pd.DataFrame([{"OrderID": 1, "OrderDate": datetime(1997, 3, 5)}], dtype=object)
+    sheets["OrderDetails"] = pd.DataFrame([{"OrderID": 1, "ProductID": 1}], dtype=object)
+    return sheets
+
+
+# ---------- select_window ----------
+def test_select_window_cuts_orders_and_lines_to_the_window_and_stamps_loaded_date():
+    sheets = {
+        "Orders": pd.DataFrame([{"OrderID": 1, "OrderDate": datetime(1997, 3, 5)},
+                                {"OrderID": 2, "OrderDate": datetime(1997, 4, 2)}], dtype=object),
+        "OrderDetails": pd.DataFrame([{"OrderID": 1, "ProductID": 1}, {"OrderID": 2, "ProductID": 1},
+                                      {"OrderID": 99, "ProductID": 1}], dtype=object),   # 99: order missing
+        "Products": pd.DataFrame([{"ProductID": 1}, {"ProductID": 2}], dtype=object),
+    }
+    selected = tasks.select_window(sheets, START, END)
+
+    assert selected["Orders"]["OrderID"].tolist() == [1]
+    assert selected["Orders"]["loaded_date"].tolist() == [date(1997, 3, 5)]
+    assert selected["OrderDetails"]["OrderID"].tolist() == [1, 99]
+    assert selected["OrderDetails"]["loaded_date"].tolist() == [date(1997, 3, 5), END]   # orphan -> end_date
+    assert len(selected["Products"]) == 2                                                # reference: all rows
+    assert selected["Products"]["loaded_date"].tolist() == [date.today()] * 2
+
+
+def test_select_window_empty_window_selects_no_orders():
+    selected = tasks.select_window(one_row_per_sheet(), date(2001, 1, 1), date(2001, 12, 31))
+    assert selected["Orders"].empty and selected["OrderDetails"].empty
 
 
 # ---------- reload_staging_table ----------
-def test_reload_staging_table_truncates_then_inserts_all_rows():
+def test_reload_staging_table_without_window_truncates_then_inserts_all_rows():
     cursor = MagicMock()
     df = pd.DataFrame([{"CategoryID": 1, "CategoryName": "A"}, {"CategoryID": 2, "CategoryName": None}],
                       dtype=object)   # same as read_source_workbook: raw values, None for empty cells
 
-    count = tasks.reload_staging_table(cursor, df, "staging_raw_Categories")
+    inserted, deleted = tasks.reload_staging_table(cursor, df, "staging_raw_Categories")
 
-    assert count == 2
+    assert (inserted, deleted) == (2, None)
     assert "TRUNCATE TABLE [dbo].[staging_raw_Categories]" in cursor.execute.call_args.args[0]
     sql, rows = cursor.executemany.call_args.args
     assert sql == "INSERT INTO [dbo].[staging_raw_Categories] ([CategoryID], [CategoryName]) VALUES (?, ?);"
     assert rows == [(1, "A"), (2, None)]
 
 
-def test_reload_staging_table_with_empty_sheet_only_truncates():
+def test_reload_staging_table_with_window_deletes_only_that_window():
     cursor = MagicMock()
-    count = tasks.reload_staging_table(cursor, pd.DataFrame(columns=["CategoryID"]), "staging_raw_Categories")
-    assert count == 0
+    cursor.rowcount = 7
+    df = pd.DataFrame([{"OrderID": 1, "loaded_date": date(1997, 3, 5)}], dtype=object)
+
+    inserted, deleted = tasks.reload_staging_table(cursor, df, "staging_raw_Orders", window=(START, END))
+
+    sql, *params = cursor.execute.call_args.args
+    assert sql == "DELETE FROM [dbo].[staging_raw_Orders] WHERE loaded_date BETWEEN ? AND ?;"
+    assert params == [START, END]
+    assert "TRUNCATE" not in sql
+    assert (inserted, deleted) == (1, 7)
+
+
+def test_reload_staging_table_with_empty_sheet_inserts_nothing():
+    cursor = MagicMock()
+    inserted, _ = tasks.reload_staging_table(cursor, pd.DataFrame(columns=["CategoryID"]), "staging_raw_Categories")
+    assert inserted == 0
     cursor.executemany.assert_not_called()
 
 
 # ---------- task_load_staging ----------
 def test_task_load_staging_success_commits_once(mock_conn, fake_logger):
+    mock_conn.cursor.return_value.rowcount = 0
     with patch.object(tasks, "read_source_workbook", return_value=one_row_per_sheet()):
-        result = tasks.task_load_staging(mock_conn, fake_logger)
-    assert result == {"success": True, "rows_read": 10, "rows_inserted": 10}
+        result = tasks.task_load_staging(mock_conn, fake_logger, START, END)
+    assert result == {"success": True, "rows_read": 10, "rows_inserted": 10, "rows_deleted": 0}
     mock_conn.commit.assert_called_once()
     mock_conn.rollback.assert_not_called()
 
 
+def test_task_load_staging_uses_delete_for_windowed_tables_and_truncate_for_the_rest(mock_conn, fake_logger):
+    mock_conn.cursor.return_value.rowcount = 0
+    with patch.object(tasks, "read_source_workbook", return_value=one_row_per_sheet()):
+        tasks.task_load_staging(mock_conn, fake_logger, START, END)
+    statements = [c.args[0] for c in mock_conn.cursor.return_value.execute.call_args_list]
+    deletes = [s for s in statements if s.startswith("DELETE")]
+    truncates = [s for s in statements if s.startswith("TRUNCATE")]
+    assert len(deletes) == 2 and all("WHERE loaded_date BETWEEN ? AND ?" in s for s in deletes)
+    assert {s.split("[")[2].split("]")[0] for s in deletes} == config.WINDOWED_STAGING_TABLES
+    assert len(truncates) == 8
+
+
 def test_task_load_staging_missing_source_file_fails_without_touching_db(mock_conn, fake_logger, tmp_path):
-    result = tasks.task_load_staging(mock_conn, fake_logger, source_path=tmp_path / "missing.xlsx")
+    result = tasks.task_load_staging(mock_conn, fake_logger, START, END, source_path=tmp_path / "missing.xlsx")
     assert result["success"] is False
     mock_conn.cursor.return_value.execute.assert_not_called()   # no TRUNCATE ran
     mock_conn.rollback.assert_called_once()
@@ -56,7 +114,7 @@ def test_task_load_staging_missing_source_file_fails_without_touching_db(mock_co
 def test_task_load_staging_database_error_rolls_back(mock_conn, fake_logger):
     mock_conn.cursor.return_value.executemany.side_effect = pyodbc.Error("42S02", "Invalid object name")
     with patch.object(tasks, "read_source_workbook", return_value=one_row_per_sheet()):
-        result = tasks.task_load_staging(mock_conn, fake_logger)
+        result = tasks.task_load_staging(mock_conn, fake_logger, START, END)
     assert result["success"] is False
     mock_conn.rollback.assert_called_once()
     mock_conn.commit.assert_not_called()
@@ -67,7 +125,7 @@ def test_task_load_staging_missing_sheet_fails(mock_conn, fake_logger):
     sheets = one_row_per_sheet()
     del sheets["Orders"]
     with patch.object(tasks, "read_source_workbook", return_value=sheets):
-        assert tasks.task_load_staging(mock_conn, fake_logger)["success"] is False
+        assert tasks.task_load_staging(mock_conn, fake_logger, START, END)["success"] is False
     mock_conn.rollback.assert_called_once()
 
 
@@ -103,7 +161,7 @@ def conn_with(cursor) -> MagicMock:
 
 def test_task_validate_staging_clean_data_succeeds_and_writes_no_errors(fake_logger):
     cursor = FakeCursor(clean_staging())
-    result = tasks.task_validate_staging(conn_with(cursor), fake_logger, "run-1")
+    result = tasks.task_validate_staging(conn_with(cursor), fake_logger, "run-1", START, END)
     assert result["success"] is True
     assert result["rows_read"] == 10 and result["rows_quarantined"] == 0
     assert cursor.executemany_calls == []
@@ -117,7 +175,7 @@ def test_task_validate_staging_quarantines_bad_rows_and_records_field_errors(fak
     ] + [{**good, "staging_raw_id_sk": 99, "ProductID": 999, "Quantity": 0}]                # 1 bad row
     cursor = FakeCursor(staging)
 
-    result = tasks.task_validate_staging(conn_with(cursor), fake_logger, "run-1")
+    result = tasks.task_validate_staging(conn_with(cursor), fake_logger, "run-1", START, END)
 
     assert result["success"] is True                                   # 1 of 20 = 5% < 10%: quarantine, continue
     assert result["stats"]["staging_raw_OrderDetails"] == {"rows_read": 20, "rows_quarantined": 1}
@@ -130,15 +188,33 @@ def test_task_validate_staging_halts_when_too_many_rows_are_invalid(fake_logger)
     staging = clean_staging()
     staging["staging_raw_Shippers"] = [{"staging_raw_id_sk": 1, "ShipperID": -1, "CompanyName": ""}]
     conn = conn_with(FakeCursor(staging))
-    result = tasks.task_validate_staging(conn, fake_logger, "run-1")
+    result = tasks.task_validate_staging(conn, fake_logger, "run-1", START, END)
     assert result["success"] is False
     conn.commit.assert_called_once()                    # errors are still saved when halting
+
+
+def test_task_validate_staging_reads_windowed_tables_by_loaded_date(fake_logger):
+    cursor = FakeCursor(clean_staging())
+    tasks.task_validate_staging(conn_with(cursor), fake_logger, "run-1", START, END)
+    for sql, params in cursor.executed:
+        if any(t in sql for t in config.WINDOWED_STAGING_TABLES):
+            assert "WHERE loaded_date BETWEEN ? AND ?" in sql and params == (START, END)
+        else:
+            assert "WHERE" not in sql and params == ()
+
+
+def test_task_validate_staging_empty_window_does_not_halt(fake_logger):
+    staging = clean_staging()
+    staging["staging_raw_Orders"], staging["staging_raw_OrderDetails"] = [], []
+    result = tasks.task_validate_staging(conn_with(FakeCursor(staging)), fake_logger, "run-1", START, END)
+    assert result["success"] is True
+    assert result["stats"]["staging_raw_Orders"]["rows_read"] == 0
 
 
 def test_task_validate_staging_halts_on_empty_table(fake_logger):
     staging = clean_staging()
     staging["staging_raw_Region"] = []
-    result = tasks.task_validate_staging(conn_with(FakeCursor(staging)), fake_logger, "run-1")
+    result = tasks.task_validate_staging(conn_with(FakeCursor(staging)), fake_logger, "run-1", START, END)
     assert result["success"] is False
     assert result["stats"]["staging_raw_Region"]["rows_read"] == 0
 
@@ -147,7 +223,7 @@ def test_task_validate_staging_database_error_rolls_back(fake_logger):
     cursor = MagicMock()
     cursor.execute.side_effect = pyodbc.Error("08S01", "Communication link failure")
     conn = conn_with(cursor)
-    assert tasks.task_validate_staging(conn, fake_logger, "run-1")["success"] is False
+    assert tasks.task_validate_staging(conn, fake_logger, "run-1", START, END)["success"] is False
     conn.rollback.assert_called_once()
 
 

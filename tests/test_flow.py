@@ -75,6 +75,13 @@ def test_fact_tasks_receive_the_date_window_and_dimension_tasks_do_not(mocked):
     assert params["update_dim_customers"] == (f.execution_id,)
 
 
+def test_staging_and_validation_receive_the_date_window(mocked):
+    f = flow.DimensionalDataFlow()
+    f.exec(START, END)
+    assert mocked["load"].call_args.args[2:] == (START, END)
+    assert mocked["validate"].call_args.args[2:] == (f.execution_id, START, END)
+
+
 def test_dimension_tasks_get_their_placeholders(mocked):
     flow.DimensionalDataFlow().exec(START, END)
     identifiers = {c.args[2]: c.args[3] for c in mocked["run_sql"].call_args_list}

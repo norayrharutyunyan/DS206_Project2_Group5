@@ -1,8 +1,10 @@
 /*  update_fact.sql  -  FactOrders, accumulating snapshot (one row per order line), loaded with MERGE
-    Window: order lines whose OrderDate OR ShippedDate falls in [start_date, end_date] (both inclusive)
+    Window: the staging slices whose loaded_date (= order date) is in [start_date, end_date] (both inclusive).
+    A later change to an order (e.g. ShippedDate filled in) is picked up by re-running that order's window.
     SCD2 dimensions (Customers, Products): version valid on OrderDate, plus durable key
     Other dimensions: matched by natural key
-    Lines with a missing dimension key or failed validation are skipped (they go to fact_error)
+    Lines that failed validation stay in staging (quarantined); lines with a missing dimension key are
+    skipped here and recorded by update_fact_error.sql.
     Identifiers: {database_name}, {schema_name}, {table_name}
     Values (?):  execution_id, start_date, end_date
 */
@@ -12,12 +14,11 @@ SET XACT_ABORT ON;
 DECLARE @execution_id UNIQUEIDENTIFIER = ?;
 DECLARE @start_date DATE = ?;
 DECLARE @end_date DATE = ?;
-DECLARE @end_exclusive DATE = DATEADD(DAY, 1, @end_date);
 DECLARE @sor_sk INT = (SELECT SOR_SK FROM [{database_name}].[{schema_name}].[Dim_SOR]
                        WHERE staging_raw_table_name = N'staging_raw_OrderDetails');
 DECLARE @changes TABLE (merge_action NVARCHAR(10));
 
--- Valid order lines in the window, with every dimension key looked up
+-- Valid order lines of the window, with every dimension key looked up
 DROP TABLE IF EXISTS #lines;
 SELECT od.staging_raw_id_sk, od.OrderID, od.ProductID, od.UnitPrice, od.Quantity, od.Discount,
        o.OrderDate, o.RequiredDate, o.ShippedDate, o.Freight, o.ShipName, o.ShipAddress, o.ShipCity,
@@ -26,7 +27,9 @@ SELECT od.staging_raw_id_sk, od.OrderID, od.ProductID, od.UnitPrice, od.Quantity
        sh.ShipperID_SK, t.TerritoryID_SK
 INTO   #lines
 FROM   [{database_name}].[{schema_name}].[staging_raw_OrderDetails] AS od
-JOIN   [{database_name}].[{schema_name}].[staging_raw_Orders]       AS o  ON o.OrderID = od.OrderID
+JOIN   [{database_name}].[{schema_name}].[staging_raw_Orders]       AS o
+       ON o.OrderID = od.OrderID
+      AND o.loaded_date BETWEEN @start_date AND @end_date
 LEFT JOIN [{database_name}].[{schema_name}].[DimCustomers]   AS c
        ON c.CustomerID_NK = o.CustomerID
       AND c.ValidFrom <= o.OrderDate AND (c.ValidTo > o.OrderDate OR c.ValidTo IS NULL)
@@ -36,8 +39,7 @@ LEFT JOIN [{database_name}].[{schema_name}].[DimProducts]    AS p
       AND p.ValidFrom <= o.OrderDate AND (p.ValidTo > o.OrderDate OR p.ValidTo IS NULL)
 LEFT JOIN [{database_name}].[{schema_name}].[DimShippers]    AS sh ON sh.ShipperID_NK = o.ShipVia
 LEFT JOIN [{database_name}].[{schema_name}].[DimTerritories] AS t  ON t.TerritoryID_NK = o.TerritoryID
-WHERE  ((o.OrderDate   >= @start_date AND o.OrderDate   < @end_exclusive)
-     OR (o.ShippedDate >= @start_date AND o.ShippedDate < @end_exclusive))
+WHERE  od.loaded_date BETWEEN @start_date AND @end_date
   AND  NOT EXISTS (SELECT 1 FROM [{database_name}].[audit].[validation_errors] AS ve
                    WHERE ve.execution_id = @execution_id
                      AND ve.staging_table = N'staging_raw_OrderDetails'
