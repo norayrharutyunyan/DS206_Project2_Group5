@@ -33,7 +33,7 @@ into a dimensional data store (`ORDER_DDS`) on a Dockerized SQL Server. Each run
 |---|---|---|
 | Norayr Harutyunyan | @norayrharutyunyan | project setup, infrastructure, logger/utils, staging, validation, flow & CLI, README |
 | Miqayel Harutyunyan | @mikayelharutyunyan14 | SCD1 / SCD1-with-delete / SCD3 dimension scripts |
-| Tatev Beglaryan | @tatevbeglaryan | SCD4 / SCD2 dimension scripts |
+| Tatev Beglaryan | @tatevbeglaryan | SCD4 / SCD2 dimension scripts, PowerBI Dashboard |
 | Samvel Stepanyan | @sstepanyan09 | fact and fact_error scripts |
 | Emilya Sepoyan | @aylime-s | pytest suite |
 
