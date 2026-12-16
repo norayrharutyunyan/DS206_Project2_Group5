@@ -1,66 +1,99 @@
-2026-12-15 22:34:50 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | exec | Run started: start_date=1996-07-01, end_date=1998-05-31
-2026-12-15 22:34:50 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Categories -> staging_raw_Categories: 8 rows loaded
-2026-12-15 22:34:50 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Customers -> staging_raw_Customers: 91 rows loaded
-2026-12-15 22:34:50 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Employees -> staging_raw_Employees: 9 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | OrderDetails -> staging_raw_OrderDetails: 2155 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Orders -> staging_raw_Orders: 830 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Products -> staging_raw_Products: 77 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Region -> staging_raw_Region: 4 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Shippers -> staging_raw_Shippers: 3 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Suppliers -> staging_raw_Suppliers: 29 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Territories -> staging_raw_Territories: 53 rows loaded
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_load_staging | Staging load committed
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Categories: 8 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Customers: 91 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Employees: 9 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_OrderDetails: 2155 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Orders: 830 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Products: 77 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Region: 4 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Shippers: 3 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Suppliers: 29 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_validate_staging | staging_raw_Territories: 53 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_categories: {'rows_read': 8, 'rows_inserted': 8, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:51 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_suppliers: {'rows_read': 29, 'rows_inserted': 29, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_region: {'rows_read': 4, 'rows_inserted': 4, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_territories: {'rows_read': 53, 'rows_inserted': 53, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_products: {'rows_read': 77, 'rows_inserted': 77, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_shippers: {'rows_read': 3, 'rows_inserted': 3, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_employees: {'rows_read': 9, 'rows_inserted': 9, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_dim_customers: {'rows_read': 91, 'rows_inserted': 91, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_fact: {'rows_read': 2155, 'rows_inserted': 2155, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | task_run_sql_script | update_fact_error: {'rows_read': 2155, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:52 | INFO     | 6e938220-8a43-445c-a3dc-b66c13d1a6a0 | exec | Run finished successfully
-2026-12-15 22:34:52 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | exec | Run started: start_date=1996-07-01, end_date=1998-05-31
-2026-12-15 22:34:52 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Categories -> staging_raw_Categories: 8 rows loaded
-2026-12-15 22:34:52 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Customers -> staging_raw_Customers: 91 rows loaded
-2026-12-15 22:34:52 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Employees -> staging_raw_Employees: 9 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | OrderDetails -> staging_raw_OrderDetails: 2155 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Orders -> staging_raw_Orders: 830 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Products -> staging_raw_Products: 77 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Region -> staging_raw_Region: 4 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Shippers -> staging_raw_Shippers: 3 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Suppliers -> staging_raw_Suppliers: 29 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Territories -> staging_raw_Territories: 53 rows loaded
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_load_staging | Staging load committed
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Categories: 8 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Customers: 91 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Employees: 9 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_OrderDetails: 2155 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Orders: 830 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Products: 77 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Region: 4 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Shippers: 3 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Suppliers: 29 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_validate_staging | staging_raw_Territories: 53 rows read, 0 quarantined, 0 errors
-2026-12-15 22:34:53 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_categories: {'rows_read': 8, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_suppliers: {'rows_read': 29, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_region: {'rows_read': 4, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_territories: {'rows_read': 53, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_products: {'rows_read': 77, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_shippers: {'rows_read': 3, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_employees: {'rows_read': 9, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_dim_customers: {'rows_read': 91, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_fact: {'rows_read': 2155, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | task_run_sql_script | update_fact_error: {'rows_read': 2155, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
-2026-12-15 22:34:54 | INFO     | 097c1e49-ab31-4908-af59-3b6b1f11ab59 | exec | Run finished successfully
+2026-12-16 20:17:45 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | exec | Run started: start_date=1996-07-01, end_date=1998-05-31
+2026-12-16 20:17:45 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Categories -> staging_raw_Categories: 8 rows loaded (full refresh)
+2026-12-16 20:17:46 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Customers -> staging_raw_Customers: 91 rows loaded (full refresh)
+2026-12-16 20:17:46 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Employees -> staging_raw_Employees: 9 rows loaded (full refresh)
+2026-12-16 20:17:46 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | OrderDetails -> staging_raw_OrderDetails: 2155 rows loaded (window 1996-07-01..1998-05-31, 0 old rows deleted)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Orders -> staging_raw_Orders: 830 rows loaded (window 1996-07-01..1998-05-31, 0 old rows deleted)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Products -> staging_raw_Products: 77 rows loaded (full refresh)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Region -> staging_raw_Region: 4 rows loaded (full refresh)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Shippers -> staging_raw_Shippers: 3 rows loaded (full refresh)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Suppliers -> staging_raw_Suppliers: 29 rows loaded (full refresh)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Territories -> staging_raw_Territories: 53 rows loaded (full refresh)
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_load_staging | Staging load committed
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Categories: 8 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Customers: 91 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Employees: 9 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_OrderDetails: 2155 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Orders: 830 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Products: 77 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Region: 4 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Shippers: 3 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Suppliers: 29 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_validate_staging | staging_raw_Territories: 53 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_categories: {'rows_read': 8, 'rows_inserted': 8, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_suppliers: {'rows_read': 29, 'rows_inserted': 29, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_region: {'rows_read': 4, 'rows_inserted': 4, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_territories: {'rows_read': 53, 'rows_inserted': 53, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_products: {'rows_read': 77, 'rows_inserted': 77, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_shippers: {'rows_read': 3, 'rows_inserted': 3, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_employees: {'rows_read': 9, 'rows_inserted': 9, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_dim_customers: {'rows_read': 91, 'rows_inserted': 91, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_fact: {'rows_read': 2155, 'rows_inserted': 2155, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | task_run_sql_script | update_fact_error: {'rows_read': 2155, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:47 | INFO     | 647b3731-33dd-4b27-bde5-5a8b402cbb8d | exec | Run finished successfully
+2026-12-16 20:17:48 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | exec | Run started: start_date=1996-07-01, end_date=1998-05-31
+2026-12-16 20:17:48 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Categories -> staging_raw_Categories: 8 rows loaded (full refresh)
+2026-12-16 20:17:48 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Customers -> staging_raw_Customers: 91 rows loaded (full refresh)
+2026-12-16 20:17:48 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Employees -> staging_raw_Employees: 9 rows loaded (full refresh)
+2026-12-16 20:17:48 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | OrderDetails -> staging_raw_OrderDetails: 2155 rows loaded (window 1996-07-01..1998-05-31, 2155 old rows deleted)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Orders -> staging_raw_Orders: 830 rows loaded (window 1996-07-01..1998-05-31, 830 old rows deleted)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Products -> staging_raw_Products: 77 rows loaded (full refresh)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Region -> staging_raw_Region: 4 rows loaded (full refresh)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Shippers -> staging_raw_Shippers: 3 rows loaded (full refresh)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Suppliers -> staging_raw_Suppliers: 29 rows loaded (full refresh)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Territories -> staging_raw_Territories: 53 rows loaded (full refresh)
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_load_staging | Staging load committed
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Categories: 8 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Customers: 91 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Employees: 9 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_OrderDetails: 2155 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Orders: 830 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Products: 77 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Region: 4 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Shippers: 3 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Suppliers: 29 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_validate_staging | staging_raw_Territories: 53 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_categories: {'rows_read': 8, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_suppliers: {'rows_read': 29, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_region: {'rows_read': 4, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_territories: {'rows_read': 53, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_products: {'rows_read': 77, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_shippers: {'rows_read': 3, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_employees: {'rows_read': 9, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_dim_customers: {'rows_read': 91, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_fact: {'rows_read': 2155, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | task_run_sql_script | update_fact_error: {'rows_read': 2155, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:49 | INFO     | c82debdb-b4da-4960-a27f-d779e4b443a4 | exec | Run finished successfully
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | exec | Run started: start_date=1997-03-01, end_date=1997-03-31
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Categories -> staging_raw_Categories: 8 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Customers -> staging_raw_Customers: 91 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Employees -> staging_raw_Employees: 9 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | OrderDetails -> staging_raw_OrderDetails: 77 rows loaded (window 1997-03-01..1997-03-31, 77 old rows deleted)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Orders -> staging_raw_Orders: 30 rows loaded (window 1997-03-01..1997-03-31, 30 old rows deleted)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Products -> staging_raw_Products: 77 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Region -> staging_raw_Region: 4 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Shippers -> staging_raw_Shippers: 3 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Suppliers -> staging_raw_Suppliers: 29 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Territories -> staging_raw_Territories: 53 rows loaded (full refresh)
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_load_staging | Staging load committed
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Categories: 8 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Customers: 91 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Employees: 9 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_OrderDetails: 77 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Orders: 30 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Products: 77 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Region: 4 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Shippers: 3 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Suppliers: 29 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_validate_staging | staging_raw_Territories: 53 rows read, 0 quarantined, 0 errors
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_categories: {'rows_read': 8, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_suppliers: {'rows_read': 29, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_region: {'rows_read': 4, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_territories: {'rows_read': 53, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_products: {'rows_read': 77, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_shippers: {'rows_read': 3, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_employees: {'rows_read': 9, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_dim_customers: {'rows_read': 91, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_fact: {'rows_read': 77, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | task_run_sql_script | update_fact_error: {'rows_read': 77, 'rows_inserted': 0, 'rows_updated': 0, 'rows_deleted': 0}
+2026-12-16 20:17:50 | INFO     | 78ccdebb-49ec-4ee9-93df-4f56ae3a335a | exec | Run finished successfully
